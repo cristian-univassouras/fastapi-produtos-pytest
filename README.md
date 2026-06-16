@@ -1,18 +1,28 @@
-# API de Produtos — FastAPI + PostgreSQL + Docker
+# MTG Card Shop — API de Catálogo de Cartas Magic: The Gathering
 
-API REST de gerenciamento de produtos para e-commerce, com testes automatizados contra PostgreSQL real via Docker.
+API REST para gerenciamento do catálogo de cartas de um e-commerce especializado em Magic: The Gathering. Permite cadastrar, listar, buscar e remover cartas do catálogo, com testes automatizados rodando contra um banco PostgreSQL real via Docker.
 
-## Como subir o banco de teste
+## Pré-requisitos
+
+- Docker e Docker Compose instalados
+- Python 3.11+
+- Dependências instaladas: `pip install -r requirements.txt`
+
+## Como subir o banco de testes
+
+Antes de rodar os testes, suba o container do banco de teste:
 
 ```bash
 docker-compose up -d db_test
 ```
 
-Aguarde o container ficar `healthy` antes de rodar os testes:
+Verifique se o container está saudável:
 
 ```bash
 docker-compose ps
 ```
+
+O status do `db_test` deve aparecer como `healthy` antes de prosseguir.
 
 ## Como executar os testes
 
@@ -20,13 +30,13 @@ docker-compose ps
 pytest -v
 ```
 
-Com cobertura de código:
+Com relatório de cobertura:
 
 ```bash
 pytest --cov=main --cov-report=term-missing -v
 ```
 
-Comando completo (sobe o banco e roda os testes):
+Comando completo (sobe o banco e executa os testes em sequência):
 
 ```bash
 docker-compose up -d db_test && pytest --cov=main -v
@@ -35,33 +45,33 @@ docker-compose up -d db_test && pytest --cov=main -v
 ## Saída esperada do pytest
 
 ```
-tests/test_produtos.py::test_listar_produtos_banco_vazio PASSED
-tests/test_produtos.py::test_criar_produto_retorna_201_com_id PASSED
-tests/test_produtos.py::test_criar_produto_persiste_no_banco PASSED
-tests/test_produtos.py::test_criar_produto_aparece_na_listagem PASSED
-tests/test_produtos.py::test_buscar_produto_por_id_sucesso PASSED
-tests/test_produtos.py::test_buscar_produto_id_inexistente_retorna_404 PASSED
-tests/test_produtos.py::test_deletar_produto_retorna_204 PASSED
-tests/test_produtos.py::test_deletar_produto_confirma_remocao_com_get PASSED
-tests/test_produtos.py::test_deletar_produto_inexistente_retorna_404 PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload0] PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload1] PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload2] PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload3] PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload4] PASSED
-tests/test_produtos.py::test_criar_produto_payload_invalido_retorna_422[payload5] PASSED
-tests/test_produtos.py::test_banco_isolado_entre_execucoes PASSED
+tests/test_produtos.py::test_catalogo_vazio_ao_iniciar PASSED
+tests/test_produtos.py::test_adicionar_carta_retorna_201_com_id_gerado PASSED
+tests/test_produtos.py::test_carta_criada_persiste_no_banco PASSED
+tests/test_produtos.py::test_carta_adicionada_aparece_na_listagem PASSED
+tests/test_produtos.py::test_buscar_carta_por_id_existente PASSED
+tests/test_produtos.py::test_buscar_carta_inexistente_retorna_404 PASSED
+tests/test_produtos.py::test_remover_carta_retorna_204 PASSED
+tests/test_produtos.py::test_remover_carta_e_confirmar_exclusao PASSED
+tests/test_produtos.py::test_remover_carta_inexistente_retorna_404 PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload0] PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload1] PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload2] PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload3] PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload4] PASSED
+tests/test_produtos.py::test_payload_invalido_retorna_422[payload5] PASSED
+tests/test_produtos.py::test_banco_zerado_entre_execucoes_de_testes PASSED
 
 ========== 16 passed in X.XXs ==========
 ```
 
 ## Como o isolamento entre testes funciona
 
-A fixture `client` em `conftest.py` garante isolamento completo por teste:
+O isolamento é garantido pela fixture `client` definida em `conftest.py`. A cada teste ela executa o seguinte ciclo:
 
-1. **`Base.metadata.create_all`** — cria todas as tabelas no banco de teste antes do teste rodar
-2. **`app.dependency_overrides[get_db]`** — substitui a conexão padrão (porta 5432) pela conexão de teste (porta 5433), sem alterar o código da API
-3. **`yield`** — entrega o `TestClient` para o teste rodar com o banco limpo
-4. **`Base.metadata.drop_all`** — destrói todas as tabelas após o teste, garantindo que nenhum dado vaze para o próximo
+1. **Criação do schema** — `Base.metadata.create_all` cria a tabela `produtos` no banco de teste antes do teste começar, partindo sempre de um estado limpo.
+2. **Substituição da dependência** — `app.dependency_overrides[get_db]` redireciona todas as chamadas da API para o banco de teste na porta `5433`, sem alterar nenhuma linha do código de produção.
+3. **Execução do teste** — o `TestClient` é entregue via `yield` para que o teste rode com total controle sobre o banco.
+4. **Limpeza pós-teste** — `Base.metadata.drop_all` destrói todas as tabelas ao final, garantindo que nenhum dado persista para o próximo teste.
 
-Dessa forma, cada função de teste começa com um banco completamente vazio, independente da ordem de execução.
+Esse mecanismo assegura que os testes passem em qualquer ordem e que uma falha nunca contamine os demais.

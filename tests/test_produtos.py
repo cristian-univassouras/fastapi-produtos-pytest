@@ -1,72 +1,71 @@
 import pytest
 
 
-def test_listar_produtos_banco_vazio(client):
-    response = client.get("/produtos")
-    assert response.status_code == 200
-    assert response.json() == []
+def test_catalogo_vazio_ao_iniciar(client):
+    resposta = client.get("/produtos")
+    assert resposta.status_code == 200
+    assert resposta.json() == []
 
 
-def test_criar_produto_retorna_201_com_id(client):
-    payload = {"nome": "Notebook", "preco": 3500.0, "estoque": 10}
-    response = client.post("/produtos", json=payload)
-    assert response.status_code == 201
-    data = response.json()
-    assert data["id"] is not None
-    assert data["nome"] == "Notebook"
-    assert data["preco"] == 3500.0
-    assert data["estoque"] == 10
-    assert data["ativo"] is True
+def test_adicionar_carta_retorna_201_com_id_gerado(client):
+    payload = {"nome": "Lightning Bolt", "preco": 8.50, "estoque": 30}
+    resposta = client.post("/produtos", json=payload)
+    assert resposta.status_code == 201
+    dados = resposta.json()
+    assert dados["id"] is not None
+    assert dados["nome"] == "Lightning Bolt"
+    assert dados["preco"] == 8.50
+    assert dados["estoque"] == 30
+    assert dados["ativo"] is True
 
 
-def test_criar_produto_persiste_no_banco(client):
-    post_response = client.post("/produtos", json={"nome": "Mouse", "preco": 50.0, "estoque": 20})
-    assert post_response.status_code == 201
-    produto_id = post_response.json()["id"]
+def test_carta_criada_persiste_no_banco(client):
+    resposta_post = client.post("/produtos", json={"nome": "Dark Ritual", "preco": 12.0, "estoque": 15})
+    assert resposta_post.status_code == 201
+    carta_id = resposta_post.json()["id"]
 
-    get_response = client.get(f"/produtos/{produto_id}")
-    assert get_response.status_code == 200
-    assert get_response.json()["nome"] == "Mouse"
-
-
-def test_criar_produto_aparece_na_listagem(client):
-    client.post("/produtos", json={"nome": "Teclado", "preco": 150.0})
-    response = client.get("/produtos")
-    assert response.status_code == 200
-    nomes = [p["nome"] for p in response.json()]
-    assert "Teclado" in nomes
+    resposta_get = client.get(f"/produtos/{carta_id}")
+    assert resposta_get.status_code == 200
+    assert resposta_get.json()["nome"] == "Dark Ritual"
 
 
-def test_buscar_produto_por_id_sucesso(produto_existente, client):
-    produto_id = produto_existente["id"]
-    response = client.get(f"/produtos/{produto_id}")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["id"] == produto_id
-    assert data["nome"] == produto_existente["nome"]
+def test_carta_adicionada_aparece_na_listagem(client):
+    client.post("/produtos", json={"nome": "Counterspell", "preco": 25.0})
+    resposta = client.get("/produtos")
+    assert resposta.status_code == 200
+    nomes = [c["nome"] for c in resposta.json()]
+    assert "Counterspell" in nomes
 
 
-def test_buscar_produto_id_inexistente_retorna_404(client):
-    response = client.get("/produtos/99999")
-    assert response.status_code == 404
+def test_buscar_carta_por_id_existente(produto_existente, client):
+    carta_id = produto_existente["id"]
+    resposta = client.get(f"/produtos/{carta_id}")
+    assert resposta.status_code == 200
+    assert resposta.json()["id"] == carta_id
+    assert resposta.json()["nome"] == produto_existente["nome"]
 
 
-def test_deletar_produto_retorna_204(produto_existente, client):
-    produto_id = produto_existente["id"]
-    response = client.delete(f"/produtos/{produto_id}")
-    assert response.status_code == 204
+def test_buscar_carta_inexistente_retorna_404(client):
+    resposta = client.get("/produtos/99999")
+    assert resposta.status_code == 404
 
 
-def test_deletar_produto_confirma_remocao_com_get(produto_existente, client):
-    produto_id = produto_existente["id"]
-    client.delete(f"/produtos/{produto_id}")
-    response = client.get(f"/produtos/{produto_id}")
-    assert response.status_code == 404
+def test_remover_carta_retorna_204(produto_existente, client):
+    carta_id = produto_existente["id"]
+    resposta = client.delete(f"/produtos/{carta_id}")
+    assert resposta.status_code == 204
 
 
-def test_deletar_produto_inexistente_retorna_404(client):
-    response = client.delete("/produtos/99999")
-    assert response.status_code == 404
+def test_remover_carta_e_confirmar_exclusao(produto_existente, client):
+    carta_id = produto_existente["id"]
+    client.delete(f"/produtos/{carta_id}")
+    resposta = client.get(f"/produtos/{carta_id}")
+    assert resposta.status_code == 404
+
+
+def test_remover_carta_inexistente_retorna_404(client):
+    resposta = client.delete("/produtos/99999")
+    assert resposta.status_code == 404
 
 
 @pytest.mark.parametrize(
@@ -74,23 +73,23 @@ def test_deletar_produto_inexistente_retorna_404(client):
     [
         {"nome": "", "preco": 10.0},
         {"nome": "   ", "preco": 10.0},
-        {"nome": "Produto", "preco": 0},
-        {"nome": "Produto", "preco": -5.0},
+        {"nome": "Giant Growth", "preco": 0},
+        {"nome": "Giant Growth", "preco": -1.0},
         {"preco": 10.0},
-        {"nome": "Produto"},
+        {"nome": "Giant Growth"},
     ],
 )
-def test_criar_produto_payload_invalido_retorna_422(client, payload):
-    response = client.post("/produtos", json=payload)
-    assert response.status_code == 422
+def test_payload_invalido_retorna_422(client, payload):
+    resposta = client.post("/produtos", json=payload)
+    assert resposta.status_code == 422
 
 
-def test_banco_isolado_entre_execucoes(client):
-    # Verifica que o banco começa vazio — sem resíduos de outros testes
-    response = client.get("/produtos")
-    assert response.status_code == 200
-    assert response.json() == []
+def test_banco_zerado_entre_execucoes_de_testes(client):
+    # Garante que nenhum resíduo de outro teste contamina este
+    resposta_inicial = client.get("/produtos")
+    assert resposta_inicial.status_code == 200
+    assert resposta_inicial.json() == []
 
-    client.post("/produtos", json={"nome": "Produto Isolamento", "preco": 1.0})
-    response_apos = client.get("/produtos")
-    assert len(response_apos.json()) == 1
+    client.post("/produtos", json={"nome": "Force of Will", "preco": 450.0, "estoque": 2})
+    resposta_apos_insercao = client.get("/produtos")
+    assert len(resposta_apos_insercao.json()) == 1

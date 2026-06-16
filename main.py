@@ -4,7 +4,7 @@ from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from pydantic import BaseModel, field_validator
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/ecommerce")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/mtg_shop")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -52,7 +52,7 @@ class ProdutoOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-app = FastAPI(title="API de Produtos")
+app = FastAPI(title="MTG Card Shop — Catálogo de Cartas")
 
 
 def get_db():
@@ -70,18 +70,18 @@ def listar_produtos(db: Session = Depends(get_db)):
 
 @app.post("/produtos", response_model=ProdutoOut, status_code=201)
 def criar_produto(produto: ProdutoCreate, db: Session = Depends(get_db)):
-    db_produto = Produto(**produto.model_dump())
-    db.add(db_produto)
+    nova_carta = Produto(**produto.model_dump())
+    db.add(nova_carta)
     db.commit()
-    db.refresh(db_produto)
-    return db_produto
+    db.refresh(nova_carta)
+    return nova_carta
 
 
 @app.get("/produtos/{id}", response_model=ProdutoOut)
 def buscar_produto(id: int, db: Session = Depends(get_db)):
     produto = db.query(Produto).filter(Produto.id == id).first()
     if not produto:
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(status_code=404, detail="Carta não encontrada no catálogo")
     return produto
 
 
@@ -89,6 +89,6 @@ def buscar_produto(id: int, db: Session = Depends(get_db)):
 def deletar_produto(id: int, db: Session = Depends(get_db)):
     produto = db.query(Produto).filter(Produto.id == id).first()
     if not produto:
-        raise HTTPException(status_code=404, detail="Produto não encontrado")
+        raise HTTPException(status_code=404, detail="Carta não encontrada no catálogo")
     db.delete(produto)
     db.commit()

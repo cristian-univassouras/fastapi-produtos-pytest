@@ -1,16 +1,14 @@
-version: "3.9"
-
 services:
   db_dev:
     image: postgres:15
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ecommerce
+      POSTGRES_DB: mtg_shop
     ports:
       - "5432:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mtg_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -22,7 +20,7 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: ecommerce_test
+      POSTGRES_DB: mtg_shop_test
     ports:
       - "5433:5432"
     healthcheck:
@@ -32,4 +30,4 @@ services:
       retries: 5
 
 volumes:
-  pgdata:
+  mtg_data:

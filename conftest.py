@@ -4,40 +4,40 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5433/ecommerce_test")
+os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5433/mtg_shop_test")
 
 from main import app, Base, get_db
 
-TEST_DATABASE_URL = "postgresql://postgres:postgres@localhost:5433/ecommerce_test"
+TEST_DATABASE_URL = "postgresql://postgres:postgres@localhost:5433/mtg_shop_test"
 
-engine_test = create_engine(TEST_DATABASE_URL)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine_test)
+engine_teste = create_engine(TEST_DATABASE_URL)
+SessaoTeste = sessionmaker(autocommit=False, autoflush=False, bind=engine_teste)
 
 
 @pytest.fixture
 def client():
-    Base.metadata.create_all(bind=engine_test)
+    Base.metadata.create_all(bind=engine_teste)
 
-    def override_get_db():
-        db = TestingSessionLocal()
+    def substituir_get_db():
+        db = SessaoTeste()
         try:
             yield db
         finally:
             db.close()
 
-    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_db] = substituir_get_db
 
     with TestClient(app) as c:
         yield c
 
     app.dependency_overrides.clear()
-    Base.metadata.drop_all(bind=engine_test)
+    Base.metadata.drop_all(bind=engine_teste)
 
 
 @pytest.fixture
 def produto_existente(client):
     response = client.post(
         "/produtos",
-        json={"nome": "Produto Teste", "preco": 10.0, "estoque": 5},
+        json={"nome": "Black Lotus", "preco": 14999.90, "estoque": 1},
     )
     return response.json()
